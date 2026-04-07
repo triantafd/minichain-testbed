@@ -1,0 +1,8 @@
+# Python 3.10+ (see plan). Install: pip install -r requirements.txt
+fastapi>=0.109.0
+uvicorn[standard]>=0.27.0
+pydantic>=2.5.0
+cryptography>=42.0.0
+ecdsa>=0.18.0
+pytest>=7.4.0
+matplotlib>=3.8.0
