@@ -11,11 +11,11 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Run tests from `backend/` with the package on the path:
+Run tests from `backend/` (`pytest.ini` sets `pythonpath`):
 
 ```bash
 source .venv/bin/activate
-PYTHONPATH=. pytest
+pytest
 ```
 
 ## Layout
