@@ -17,6 +17,7 @@ from minichain.app.api.schemas import (
     SyncResponse,
     TransactionRequest,
     TransactionResponse,
+    TransactionSubmitRequest,
 )
 from minichain.app.core.consensus import build_chain_from_block_dicts, resolve_fork
 from minichain.app.core.transaction import Transaction
@@ -90,6 +91,38 @@ def create_transaction(req: TransactionRequest):
     accepted = node.mempool.add_transaction(tx)
     if not accepted:
         raise HTTPException(status_code=400, detail="Transaction rejected (invalid signature or duplicate)")
+
+    return TransactionResponse(
+        message="Transaction added to mempool",
+        transaction=tx.to_dict(),
+    )
+
+
+# ── POST /transactions/submit ─────────────────────────────────────────────
+
+@router.post("/transactions/submit", response_model=TransactionResponse)
+def submit_transaction(req: TransactionSubmitRequest):
+    """Accept a pre-signed transaction (no private key needed)."""
+    node = get_node()
+    try:
+        sig_bytes = bytes.fromhex(req.signature)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid signature hex encoding")
+
+    tx = Transaction(
+        sender=req.sender,
+        recipient=req.recipient,
+        amount=req.amount,
+        timestamp=req.timestamp,
+        signature=sig_bytes,
+    )
+
+    if not tx.is_signature_valid():
+        raise HTTPException(status_code=400, detail="Invalid signature")
+
+    accepted = node.mempool.add_transaction(tx)
+    if not accepted:
+        raise HTTPException(status_code=400, detail="Transaction rejected (duplicate or invalid)")
 
     return TransactionResponse(
         message="Transaction added to mempool",

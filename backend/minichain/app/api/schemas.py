@@ -13,6 +13,14 @@ class TransactionRequest(BaseModel):
     amount: float = Field(..., gt=0, description="Amount to transfer (must be positive)")
 
 
+class TransactionSubmitRequest(BaseModel):
+    sender: str = Field(..., description="Public key hex of the sender")
+    recipient: str = Field(..., description="Public key hex of the recipient")
+    amount: float = Field(..., gt=0, description="Amount to transfer (must be positive)")
+    timestamp: float = Field(..., description="Unix timestamp of the transaction")
+    signature: str = Field(..., description="Hex-encoded ECDSA signature")
+
+
 class PeerRegisterRequest(BaseModel):
     peer_address: str = Field(..., description="URL of the peer node, e.g. http://localhost:5001")
 

@@ -58,23 +58,59 @@ class Blockchain:
         self._blocks.append(block)
         return block
 
+    def validate_transactions(self, transactions: list[Transaction]) -> tuple[list[Transaction], list[Transaction]]:
+        """Split transactions into valid and rejected based on signatures and balances.
+
+        Returns (accepted, rejected).
+        """
+        accepted: list[Transaction] = []
+        rejected: list[Transaction] = []
+        pending_debits: dict[str, float] = {}
+
+        for tx in transactions:
+            if not tx.is_signature_valid():
+                rejected.append(tx)
+                continue
+
+            if tx.amount <= 0:
+                rejected.append(tx)
+                continue
+
+            already_spent = pending_debits.get(tx.sender, 0.0)
+            available = self.get_balance(tx.sender) - already_spent
+            if tx.amount > available:
+                rejected.append(tx)
+                continue
+
+            pending_debits[tx.sender] = already_spent + tx.amount
+            accepted.append(tx)
+
+        return accepted, rejected
+
     def mine_block(
         self,
         transactions: list[Transaction],
         miner_address: str,
         *,
         timestamp: float | None = None,
+        skip_validation: bool = False,
     ) -> Block:
         """Mine a new block: find a nonce that satisfies the difficulty target.
 
         A mining-reward transaction is prepended automatically.
+        Transactions with invalid signatures or insufficient balance are dropped.
         """
         ts = time.time() if timestamp is None else timestamp
         tip = self.latest_block()
         index = tip.index + 1
         previous_hash = tip.hash
 
-        tx_dicts = [tx.to_dict() for tx in transactions]
+        if skip_validation:
+            valid_txs = transactions
+        else:
+            valid_txs, _ = self.validate_transactions(transactions)
+
+        tx_dicts = [tx.to_dict() for tx in valid_txs]
         reward_dict = {
             "sender": MINING_SENDER,
             "recipient": miner_address,
