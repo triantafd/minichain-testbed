@@ -118,8 +118,8 @@ class Blockchain:
                     balance -= float(tx.get("amount", 0))
         return balance
 
-    def is_valid(self) -> bool:
-        """Validate genesis, hashes, linkage, and indices."""
+    def is_valid(self, *, check_difficulty: bool = False) -> bool:
+        """Validate genesis, hashes, linkage, indices, and optionally difficulty."""
         if not self._blocks:
             return False
 
@@ -138,6 +138,8 @@ class Blockchain:
             if cur.previous_hash != prev.hash:
                 return False
             if not cur.is_hash_valid():
+                return False
+            if check_difficulty and not cur.meets_difficulty(self.difficulty):
                 return False
 
         return True

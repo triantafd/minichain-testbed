@@ -18,8 +18,7 @@ from minichain.app.api.schemas import (
     TransactionRequest,
     TransactionResponse,
 )
-from minichain.app.core.block import Block
-from minichain.app.core.blockchain import Blockchain
+from minichain.app.core.consensus import build_chain_from_block_dicts, resolve_fork
 from minichain.app.core.transaction import Transaction
 from minichain.app.core.wallet import Wallet
 
@@ -173,21 +172,11 @@ def sync_chain():
             continue
 
     if longest_chain_data is not None:
-        new_blocks: list[Block] = []
-        for bd in longest_chain_data:
-            new_blocks.append(Block(
-                index=bd["index"],
-                previous_hash=bd["previous_hash"],
-                timestamp=bd["timestamp"],
-                data=bd["data"],
-                nonce=bd["nonce"],
-                hash=bd["hash"],
-            ))
-
-        candidate = Blockchain(difficulty=node.chain.difficulty)
-        candidate._blocks = new_blocks
-        if candidate.is_valid() and len(candidate) > len(node.chain):
-            node.chain._blocks = new_blocks
+        candidate = build_chain_from_block_dicts(
+            block_dicts=longest_chain_data,
+            difficulty=node.chain.difficulty,
+        )
+        if candidate is not None and resolve_fork(current=node.chain, candidate=candidate):
             return SyncResponse(
                 message=f"Chain replaced with longer chain ({longest_len} blocks)",
                 chain_length=longest_len,
