@@ -1,12 +1,16 @@
-"""Blockchain: ordered list of blocks with validation."""
+"""Blockchain: ordered list of blocks with validation, mining, and balances."""
 
 from __future__ import annotations
 
+import json
 import time
 
 from minichain.app.core.block import Block
+from minichain.app.core.transaction import Transaction
 
 GENESIS_PREVIOUS_HASH = "0"
+MINING_REWARD = 50.0
+MINING_SENDER = "NETWORK"    # sentinel for coinbase (reward) transactions
 
 
 def create_genesis_block(
@@ -20,10 +24,17 @@ def create_genesis_block(
 
 
 class Blockchain:
-    """In-memory chain starting at genesis."""
+    """In-memory chain with proof-of-work mining and balance tracking."""
 
-    def __init__(self, genesis: Block | None = None) -> None:
-        self._blocks: list[Block] = [genesis if genesis is not None else create_genesis_block()]
+    def __init__(
+        self,
+        difficulty: int = 2,
+        genesis: Block | None = None,
+    ) -> None:
+        self.difficulty = difficulty
+        self._blocks: list[Block] = [
+            genesis if genesis is not None else create_genesis_block()
+        ]
 
     @property
     def blocks(self) -> tuple[Block, ...]:
@@ -36,7 +47,7 @@ class Blockchain:
         return self._blocks[-1]
 
     def add_block(self, data: str, *, timestamp: float | None = None) -> Block:
-        """Append a new block after the current tip."""
+        """Append a new block (no PoW required — use mine_block for PoW)."""
         tip = self.latest_block()
         block = Block.new(
             index=tip.index + 1,
@@ -46,6 +57,66 @@ class Blockchain:
         )
         self._blocks.append(block)
         return block
+
+    def mine_block(
+        self,
+        transactions: list[Transaction],
+        miner_address: str,
+        *,
+        timestamp: float | None = None,
+    ) -> Block:
+        """Mine a new block: find a nonce that satisfies the difficulty target.
+
+        A mining-reward transaction is prepended automatically.
+        """
+        ts = time.time() if timestamp is None else timestamp
+        tip = self.latest_block()
+        index = tip.index + 1
+        previous_hash = tip.hash
+
+        tx_dicts = [tx.to_dict() for tx in transactions]
+        reward_dict = {
+            "sender": MINING_SENDER,
+            "recipient": miner_address,
+            "amount": MINING_REWARD,
+        }
+        all_tx = [reward_dict] + tx_dicts
+        data = json.dumps(all_tx, sort_keys=True)
+
+        nonce = 0
+        while True:
+            block = Block.new(
+                index=index,
+                previous_hash=previous_hash,
+                data=data,
+                nonce=nonce,
+                timestamp=ts,
+            )
+            if block.meets_difficulty(self.difficulty):
+                break
+            nonce += 1
+
+        self._blocks.append(block)
+        return block
+
+    def get_balance(self, address: str) -> float:
+        """Compute balance by scanning all mined blocks for transactions."""
+        balance = 0.0
+        for block in self._blocks:
+            try:
+                txs = json.loads(block.data)
+            except (json.JSONDecodeError, TypeError):
+                continue
+            if not isinstance(txs, list):
+                continue
+            for tx in txs:
+                if not isinstance(tx, dict):
+                    continue
+                if tx.get("recipient") == address:
+                    balance += float(tx.get("amount", 0))
+                if tx.get("sender") == address:
+                    balance -= float(tx.get("amount", 0))
+        return balance
 
     def is_valid(self) -> bool:
         """Validate genesis, hashes, linkage, and indices."""

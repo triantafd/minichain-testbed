@@ -9,8 +9,8 @@ from minichain.app.core.blockchain import (
 
 
 def test_hash_block_payload_is_deterministic():
-    h = hash_block_payload(1, "abc", 123.45, "hello")
-    assert h == hash_block_payload(1, "abc", 123.45, "hello")
+    h = hash_block_payload(1, "abc", 123.45, "hello", nonce=0)
+    assert h == hash_block_payload(1, "abc", 123.45, "hello", nonce=0)
     assert len(h) == 64
 
 
@@ -57,6 +57,7 @@ def test_invalid_tampered_hash_detected():
         previous_hash=bad.previous_hash,
         timestamp=bad.timestamp,
         data="changed",
+        nonce=bad.nonce,
         hash=bad.hash,
     )
     chain._blocks[-1] = tampered
