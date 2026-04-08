@@ -23,8 +23,7 @@ Understanding blockchain systems requires hands-on implementation. Academic pape
 ## Architecture
 
 ```
-backend/
-├── minichain/
+minichain/
 │   ├── app/
 │   │   ├── core/               # Blockchain primitives
 │   │   │   ├── block.py        # Block dataclass, SHA-256 hashing, PoW
@@ -53,9 +52,9 @@ backend/
 │       ├── test_consensus.py
 │       ├── test_security.py
 │       └── test_experiments.py
-├── requirements.txt
-├── pytest.ini
-└── README.md
+requirements.txt
+pytest.ini
+README.md
 ```
 
 ### Design decisions
@@ -70,7 +69,6 @@ backend/
 Requires **Python 3.10+**.
 
 ```bash
-cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
@@ -80,7 +78,6 @@ pip install -r requirements.txt
 ## Running tests
 
 ```bash
-cd backend
 source .venv/bin/activate
 pytest
 ```
@@ -92,7 +89,6 @@ All 96 tests should pass in under 2 seconds.
 Start a single node on port 5000:
 
 ```bash
-cd backend
 source .venv/bin/activate
 python -m minichain.app.api.main 5000
 ```
@@ -234,12 +230,11 @@ MiniChain defends against:
 Run all experiments:
 
 ```bash
-cd backend
 source .venv/bin/activate
 python -m minichain.app.experiments.run_all
 ```
 
-Plots are saved to `backend/results1/`.
+Plots are saved to `results/`.
 
 ### Experiment 1: Mining Time vs. PoW Difficulty
 

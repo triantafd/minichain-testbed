@@ -34,7 +34,5 @@ ENV/
 *~
 
 # Experiment results (regenerate with: python -m minichain.app.experiments.run_all)
-backend/results/
+results/
 
-# Cursor — local plans (keep repo clean; copy to docs/ if you want them versioned)
-.cursor/plans/
